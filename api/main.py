@@ -152,7 +152,7 @@ def patch(id: str, body: schemas.Patch, db: DB, user: User) -> dict:
     return service.modify(db, user, id, body.model_dump(exclude_none=True))
 
 
-@router.delete("/tickets/{id}", status_code=204)
+@router.delete("/tickets/{id}", status_code=204, response_model=None)
 def delete(id: str, db: DB, user: User) -> None:
     service.remove(db, user, id)
 
