@@ -1,0 +1,94 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: ['**']
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: ${{ github.run_id }}-ci
+        ports: ['5432:5432']
+        options: --health-cmd="pg_isready -U app" --health-interval=5s --health-timeout=5s --health-retries=15
+    env:
+      DATABASE_URL: postgresql+psycopg://app:${{ github.run_id }}-ci@localhost/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: make install
+      - run: make test
+      - name: Format and lint
+        run: |
+          git -c core.whitespace=trailing-space,space-before-tab diff --check $(git hash-object -t tree /dev/null) HEAD
+          python -m tabnanny api
+          ruff check api triage tests
+      - run: mypy api triage --ignore-missing-imports
+      - run: |
+          echo "JWT_SECRET=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+      - run: python -m pytest --cov=api --cov=triage --cov-report=term-missing --cov-fail-under=80
+      - run: pip-audit -r requirements.txt
+      - run: docker build -t local/app:ci .
+      - run: make config && make up
+      - run: curl --fail http://127.0.0.1:8000/ready
+      - if: always()
+        run: docker compose down -v
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: local/app:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        run: docker save local/app:ci -o /tmp/image.tar
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        with:
+          name: scanned
+          path: /tmp/image.tar
+          retention-days: 1
+  publish:
+    needs: verify
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: scanned
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          docker load -i image.tar
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
+          docker tag local/app:ci "$image"
+          docker push "$image"
+  staging:
+    needs: publish
+    if: github.ref == 'refs/heads/main' && vars.STAGING_ENABLED == 'true'
+    environment: staging
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          HOOK: ${{ secrets.STAGING_HOOK }}
+          READY: ${{ vars.STAGING_READY }}
+        run: |
+          curl --proto '=https' -fsS -X POST --data-urlencode "sha=$GITHUB_SHA" "$HOOK" -o /dev/null
+          curl --proto '=https' --retry 10 --retry-all-errors --retry-delay 6 -fsS "$READY"
