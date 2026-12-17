@@ -43,6 +43,7 @@ jobs:
       - run: docker build -t local/app:ci .
       - run: make config && make up
       - run: curl --fail http://127.0.0.1:8000/ready
+      - run: python -m tests.live_http
       - name: Capture browser view
         run: |
           python -m pip install playwright==1.66.0
@@ -98,6 +99,8 @@ jobs:
           image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
           docker tag local/app:ci "$image"
           docker push "$image"
+          docker pull "$image"
+          docker image inspect "$image" --format '{{index .RepoDigests 0}}'
   staging:
     needs: publish
     if: github.ref == 'refs/heads/main' && vars.STAGING_ENABLED == 'true'
