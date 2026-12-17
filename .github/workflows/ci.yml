@@ -102,7 +102,7 @@ jobs:
           docker pull "$image"
           docker image inspect "$image" --format '{{index .RepoDigests 0}}'
       - name: Inspect package visibility and repository association
-        if: always()
+        if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
