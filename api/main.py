@@ -24,7 +24,7 @@ app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS_ORIGINS", "").s
                    allow_methods=["GET", "POST", "PATCH", "DELETE"],
                    allow_headers=["Authorization", "Content-Type"])
 router = APIRouter(prefix="/api/v1")
-DB = Annotated[Repository, Depends(database)]
+DB = Annotated[Repository, Depends(database, scope="function")]
 counts: Counter = Counter()
 window = 0
 logger = logging.getLogger("uvicorn.error")

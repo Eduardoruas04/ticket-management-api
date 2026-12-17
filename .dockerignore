@@ -17,3 +17,4 @@ data/
 .github
 tests
 docs
+.venv312

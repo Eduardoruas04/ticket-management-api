@@ -1,4 +1,5 @@
 FROM python:3.12-slim
+RUN python -m pip install --no-cache-dir --upgrade pip
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 HOME=/home/app
 WORKDIR /app
 COPY requirements.txt .

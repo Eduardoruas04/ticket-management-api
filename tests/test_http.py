@@ -24,7 +24,7 @@ def test_http():
     refresh = {"refresh_token":tokens["refresh_token"]}
     assert client.post(ROOT+"/auth/refresh", json=refresh).is_success
     assert client.post(ROOT+"/auth/refresh", json=refresh).status_code == 401
-    client.headers.update(Authorization="Bearer "+tokens["access_token"])
+    client.headers["Authorization"] = "Bearer " + tokens["access_token"]
     assert client.get(ROOT+"/users/me").json()["id"] == uid
     assert client.get(ROOT+"/users").status_code == 403
     body = dict(title="VPN", description="Senha e login bloqueados", impact="Alto", urgency="Médio")
