@@ -55,3 +55,13 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(service.search(self.db, self.tech, {}, statistics=True)[0]["total"], 1)
         with self.assertRaises(service.Problem):
             service.search(self.db, self.tech, {}, sort="id;")
+
+    def test_prediction_persisted_for_manual_review(self):
+        from triage.inference import classify
+
+        fields = dict(title="???", description="...", impact="Baixo", urgency="Médio")
+        expected = classify(**fields)
+        self.assertTrue(expected["review"])
+        ticket = service.create(self.db, self.owner, fields)
+        self.assertEqual({key: ticket[key] for key in expected}, expected)
+        self.assertEqual(ticket["due_at"] - ticket["created_at"], 72 * 3600)

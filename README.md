@@ -13,7 +13,7 @@ flowchart LR
  S --> R[Repositório SQLAlchemy] --> P[(PostgreSQL)]
 ~~~
 
-**Resultado local** • três testes exercitaram as regras de negócio com SQLite e o modelo incluído. A abertura do exemplo de impressora com impacto e urgência altos gerou prioridade crítica e prazo de quatro horas. A suíte HTTP requer as dependências e um banco migrado.
+**Resultado local** • quatro testes exercitaram as regras de negócio com SQLite e o modelo incluído. A abertura do exemplo de impressora com impacto e urgência altos gerou prioridade crítica e prazo de quatro horas. A suíte HTTP requer as dependências e um banco migrado.
 
 ## Execução com Docker
 
@@ -50,8 +50,16 @@ O banco local helpdesk deve existir. Use um banco dedicado e credenciais de dese
 
 **Limites e evolução** • o contador de requisições é local ao processo. Use controle compartilhado em múltiplas réplicas e configure proxy confiável, TLS, retenção de logs e limpeza de sessões expiradas antes de produção. A classificação é sintética. PostgreSQL, migrações, JWT, HTTP e publicação de imagem aguardam validação integrada.
 
+## Validação local
+
+Os quatro testes de domínio passaram. Cobertura parcial de 171/177 linhas (96,61%) em `api/service.py`, `api/repository.py`, `triage/domain.py` e `triage/inference.py`.
+
+Em uma verificação adicional com SQLite em memória, o serviço gravou 2.319 chamados sintéticos do teste reservado e registrou 2.319 eventos de criação. Categoria, equipe, prioridade, confiança, revisão e versão coincidiram com o classificador independente em todos os casos. A verificação HTTP dessas rotas com PostgreSQL ainda está pendente.
+
+Medição dos testes de domínio com `sys.monitoring` e linhas executáveis do módulo `trace` no CPython 3.14.4. A instalação completa em Python 3.12 e a cobertura com pytest-cov aguardam validação.
+
 ## Validação e contribuição
 
-O fluxo [.github/workflows/ci.yml](.github/workflows/ci.yml) está configurado para push e pull request. A validação de containers e a captura da interface dependem de execução em ambiente com rede e Docker. Consulte [contribuição](CONTRIBUTING.md), [segurança](SECURITY.md) e [alterações](CHANGELOG.md).
+O fluxo [.github/workflows/ci.yml](.github/workflows/ci.yml) está configurado para push e pull request. Em pushes na main ou em tags v*, a publicação no GHCR usa o SHA do commit após os testes e a análise da imagem. A validação de containers e a captura da interface dependem de execução em ambiente com rede e Docker. Consulte [contribuição](CONTRIBUTING.md), [segurança](SECURITY.md) e [alterações](CHANGELOG.md).
 
 Eduardo de Brito Ruas • Engenharia da Computação — Universidade de Brasília (UnB) • [MIT](LICENSE)

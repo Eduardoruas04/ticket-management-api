@@ -28,9 +28,12 @@ def test_http():
     assert client.get(ROOT+"/users/me").json()["id"] == uid
     assert client.get(ROOT+"/users").status_code == 403
     body = dict(title="VPN", description="Senha e login bloqueados", impact="Alto", urgency="Médio")
-    assert client.post(ROOT+"/classify", json=body).is_success
+    prediction = client.post(ROOT+"/classify", json=body)
+    assert prediction.is_success
     path = ROOT+"/tickets"
     row = client.post(path, json=body).json()
+    for key in ("category", "department", "priority", "review", "version"):
+        assert row[key] == prediction.json()[key]
     assert row["priority"] == "Alta"
     assert client.get(path, params={"q":"login"}).json()
     path += "/"+row["id"]

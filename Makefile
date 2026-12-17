@@ -8,5 +8,5 @@ up:
 run:
 	uvicorn api.main:app --no-access-log
 config:
-	@python3 -c "import secrets; f=open('.env','x'); f.write('POSTGRES_PASSWORD='+secrets.token_hex(24)+'\n'+'JWT_SECRET='+secrets.token_hex(48)+'\n'); f.close()"
+	@umask 077 && python3 -c "import secrets; f=open('.env','x'); f.write('POSTGRES_PASSWORD='+secrets.token_hex(24)+'\n'+'JWT_SECRET='+secrets.token_hex(48)+'\n'); f.close()"
 	@chmod 600 .env
